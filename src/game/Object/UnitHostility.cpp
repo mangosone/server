@@ -119,6 +119,23 @@ bool Unit::IsHostileTo(Unit const* unit) const
     Unit const* tester = testerOwner ? testerOwner : this;
     Unit const* target = targetOwner ? targetOwner : unit;
 
+    // a totem's guardian (Fire and Earth Elemental Totem) is owned by the totem:
+    // test it by the player who owns the totem, as the client does
+    if (testerOwner && testerOwner->GetTypeId() != TYPEID_PLAYER)
+    {
+        if (Player const* testerPlayer = GetControllingPlayer())
+        {
+            tester = testerPlayer;
+        }
+    }
+    if (targetOwner && targetOwner->GetTypeId() != TYPEID_PLAYER)
+    {
+        if (Player const* targetPlayer = unit->GetControllingPlayer())
+        {
+            target = targetPlayer;
+        }
+    }
+
     // always non-hostile to target with common owner, or to owner/pet
     if (tester == target)
     {
@@ -272,6 +289,23 @@ bool Unit::IsFriendlyTo(Unit const* unit) const
 
     Unit const* tester = testerOwner ? testerOwner : this;
     Unit const* target = targetOwner ? targetOwner : unit;
+
+    // a totem's guardian (Fire and Earth Elemental Totem) is owned by the totem:
+    // test it by the player who owns the totem, as the client does
+    if (testerOwner && testerOwner->GetTypeId() != TYPEID_PLAYER)
+    {
+        if (Player const* testerPlayer = GetControllingPlayer())
+        {
+            tester = testerPlayer;
+        }
+    }
+    if (targetOwner && targetOwner->GetTypeId() != TYPEID_PLAYER)
+    {
+        if (Player const* targetPlayer = unit->GetControllingPlayer())
+        {
+            target = targetPlayer;
+        }
+    }
 
     // always friendly to target with common owner, or to owner/pet
     if (tester == target)
