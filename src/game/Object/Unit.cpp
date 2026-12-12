@@ -856,7 +856,8 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
     if (pVictim->GetTypeId() == TYPEID_PLAYER && ((Player*)pVictim)->duel && damage >= (health - 1))
     {
         // prevent kill only if killed in duel and killed by opponent or opponent controlled creature
-        if (((Player*)pVictim)->duel->opponent == this || ((Player*)pVictim)->duel->opponent->GetObjectGuid() == GetOwnerGuid())
+        // (a totem's guardian, such as the Greater Fire Elemental, included)
+        if (((Player*)pVictim)->duel->opponent == this || ((Player*)pVictim)->duel->opponent == GetControllingPlayer())
         {
             damage = health - 1;
         }
@@ -3217,6 +3218,42 @@ Player const* Unit::GetCharmerOrOwnerPlayerOrPlayerItself() const
 }
 
 /**
+ * @brief Gets the player in control of the unit, up to its master's master.
+ *
+ * TBC+, as the client does: a totem's guardian (Fire and Earth Elemental Totem)
+ * is owned by the totem, which the shaman owns.
+ *
+ * @return The controlling player, the unit itself if it is an uncontrolled player,
+ * or NULL if no player controls it.
+ */
+Player const* Unit::GetControllingPlayer() const
+{
+    if (!GetCharmerOrOwnerGuid())
+    {
+        return GetTypeId() == TYPEID_PLAYER ? (Player const*)this : NULL;
+    }
+
+    Unit const* master = GetCharmerOrOwner();
+    if (!master)
+    {
+        return NULL;
+    }
+
+    if (master->GetTypeId() == TYPEID_PLAYER)
+    {
+        return (Player const*)master;
+    }
+
+    Unit const* masterMaster = master->GetCharmerOrOwner();
+    if (masterMaster && masterMaster->GetTypeId() == TYPEID_PLAYER)
+    {
+        return (Player const*)masterMaster;
+    }
+
+    return NULL;
+}
+
+/**
  * @brief Gets the unit's active pet, if any.
  *
  * @return The active pet, or NULL if none exists.
@@ -3906,12 +3943,13 @@ void Unit::SetInCombatWith(Unit* enemy)
         return;
     }
 
-    // check for duel
-    if (eOwner->GetTypeId() == TYPEID_PLAYER && ((Player*)eOwner)->duel)
+    // check for duel (a totem's guardian, such as the Greater Fire Elemental, included)
+    Player const* enemyPlayer = enemy->GetControllingPlayer();
+    if (enemyPlayer && enemyPlayer->duel)
     {
-        if (Player const* myOwner = GetCharmerOrOwnerPlayerOrPlayerItself())
+        if (Player const* myPlayer = GetControllingPlayer())
         {
-            if (myOwner->IsInDuelWith((Player const*)eOwner))
+            if (myPlayer->IsInDuelWith(enemyPlayer))
             {
                 SetInCombatState(true, enemy);
                 return;
