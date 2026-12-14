@@ -887,7 +887,21 @@ bool IsPositiveTarget(uint32 targetA, uint32 targetB)
             return false;
             // positive or dependent
         case TARGET_CASTER_COORDINATES:
-            return (targetB == TARGET_ALL_PARTY || targetB == TARGET_ALL_FRIENDLY_UNITS_AROUND_CASTER);
+            switch (targetB)
+            {
+                case TARGET_ALL_PARTY:
+                case TARGET_ALL_FRIENDLY_UNITS_AROUND_CASTER:
+                // a totem placed at the caster's position (Fire and Earth Elemental Totem)
+                // is a summon: as a negative spell the shaman could resist it, and no totem
+                // would appear
+                case TARGET_TOTEM_EARTH:
+                case TARGET_TOTEM_WATER:
+                case TARGET_TOTEM_AIR:
+                case TARGET_TOTEM_FIRE:
+                    return true;
+                default:
+                    return false;
+            }
         default:
             break;
     }
