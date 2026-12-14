@@ -377,8 +377,10 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
         }
     }
 
-    // update combat timer only for players and pets
-    if (IsInCombat() && GetCharmerOrOwnerPlayerOrPlayerItself())
+    // update combat timer only for players and pets, and for a totem's guardian (Fire and
+    // Earth Elemental Totem), whose player is its owner's owner: without the timer it would
+    // stay in combat until it despawns
+    if (IsInCombat() && (GetCharmerOrOwnerPlayerOrPlayerItself() || GetControllingPlayer()))
     {
         // Check UNIT_STAT_MELEE_ATTACKING or UNIT_STAT_CHASE (without UNIT_STAT_FOLLOW in this case) so pets can reach far away
         // targets without stopping half way there and running off.
@@ -388,6 +390,9 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
             // m_CombatTimer set at aura start and it will be freeze until aura removing
             if (m_CombatTimer <= update_diff)
             {
+                // of these units only a totem's guardian keeps a threat list: leave no one on
+                // it, or that unit's own combat timer would wait for the guardian to despawn
+                DeleteThreatList();
                 CombatStop();
             }
             else
@@ -856,7 +861,8 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
     if (pVictim->GetTypeId() == TYPEID_PLAYER && ((Player*)pVictim)->duel && damage >= (health - 1))
     {
         // prevent kill only if killed in duel and killed by opponent or opponent controlled creature
-        if (((Player*)pVictim)->duel->opponent == this || ((Player*)pVictim)->duel->opponent->GetObjectGuid() == GetOwnerGuid())
+        // (a totem's guardian, such as the Greater Fire Elemental, included)
+        if (((Player*)pVictim)->duel->opponent == this || ((Player*)pVictim)->duel->opponent == GetControllingPlayer())
         {
             damage = health - 1;
         }
@@ -3217,6 +3223,42 @@ Player const* Unit::GetCharmerOrOwnerPlayerOrPlayerItself() const
 }
 
 /**
+ * @brief Gets the player in control of the unit, up to its master's master.
+ *
+ * TBC+, as the client does: a totem's guardian (Fire and Earth Elemental Totem)
+ * is owned by the totem, which the shaman owns.
+ *
+ * @return The controlling player, the unit itself if it is an uncontrolled player,
+ * or NULL if no player controls it.
+ */
+Player const* Unit::GetControllingPlayer() const
+{
+    if (!GetCharmerOrOwnerGuid())
+    {
+        return GetTypeId() == TYPEID_PLAYER ? (Player const*)this : NULL;
+    }
+
+    Unit const* master = GetCharmerOrOwner();
+    if (!master)
+    {
+        return NULL;
+    }
+
+    if (master->GetTypeId() == TYPEID_PLAYER)
+    {
+        return (Player const*)master;
+    }
+
+    Unit const* masterMaster = master->GetCharmerOrOwner();
+    if (masterMaster && masterMaster->GetTypeId() == TYPEID_PLAYER)
+    {
+        return (Player const*)masterMaster;
+    }
+
+    return NULL;
+}
+
+/**
  * @brief Gets the unit's active pet, if any.
  *
  * @return The active pet, or NULL if none exists.
@@ -3906,12 +3948,13 @@ void Unit::SetInCombatWith(Unit* enemy)
         return;
     }
 
-    // check for duel
-    if (eOwner->GetTypeId() == TYPEID_PLAYER && ((Player*)eOwner)->duel)
+    // check for duel (a totem's guardian, such as the Greater Fire Elemental, included)
+    Player const* enemyPlayer = enemy->GetControllingPlayer();
+    if (enemyPlayer && enemyPlayer->duel)
     {
-        if (Player const* myOwner = GetCharmerOrOwnerPlayerOrPlayerItself())
+        if (Player const* myPlayer = GetControllingPlayer())
         {
-            if (myOwner->IsInDuelWith((Player const*)eOwner))
+            if (myPlayer->IsInDuelWith(enemyPlayer))
             {
                 SetInCombatState(true, enemy);
                 return;

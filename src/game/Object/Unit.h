@@ -3235,6 +3235,14 @@ class Unit : public WorldObject
         bool IsCharmerOrOwnerPlayerOrPlayerItself() const;
         Player* GetCharmerOrOwnerPlayerOrPlayerItself();
         Player const* GetCharmerOrOwnerPlayerOrPlayerItself() const;
+        /**
+         * Gets the \ref Player in control of this \ref Unit, looking up to its master's
+         * master as the client does: a totem's guardian (Fire and Earth Elemental Totem)
+         * is owned by the totem, and the totem by the shaman.
+         * @return the controlling \ref Player, this \ref Unit if it is an uncontrolled
+         * \ref Player, or NULL if no \ref Player controls it
+         */
+        Player const* GetControllingPlayer() const;
 
         /**
          * Set's the current \ref Pet for this \ref Unit

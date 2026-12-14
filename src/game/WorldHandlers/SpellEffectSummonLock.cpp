@@ -613,6 +613,19 @@ void Spell::DoSummonGuardian(SpellEffectIndex eff_idx, uint32 forceFaction)
         spawnCreature->InitStatsForLevel(level, m_caster);
         spawnCreature->GetCharmInfo()->SetPetNumber(pet_number, false);
 
+        // a guardian of a player-controlled summoner (a player, or the totem of a shaman's
+        // Fire or Earth Elemental Totem) is player-controlled too, so the client applies
+        // PvP and duel rules to it, as it does to pets and totems
+        if (m_caster->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PVP_ATTACKABLE))
+        {
+            spawnCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PVP_ATTACKABLE);
+        }
+
+        if (m_caster->IsPvP())
+        {
+            spawnCreature->SetPvP(true);
+        }
+
         m_caster->AddGuardian(spawnCreature);
 
         map->Add((Creature*)spawnCreature);
