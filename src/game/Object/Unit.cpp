@@ -377,8 +377,10 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
         }
     }
 
-    // update combat timer only for players and pets
-    if (IsInCombat() && GetCharmerOrOwnerPlayerOrPlayerItself())
+    // update combat timer only for players and pets, and for a totem's guardian (Fire and
+    // Earth Elemental Totem), whose player is its owner's owner: without the timer it would
+    // stay in combat until it despawns
+    if (IsInCombat() && (GetCharmerOrOwnerPlayerOrPlayerItself() || GetControllingPlayer()))
     {
         // Check UNIT_STAT_MELEE_ATTACKING or UNIT_STAT_CHASE (without UNIT_STAT_FOLLOW in this case) so pets can reach far away
         // targets without stopping half way there and running off.
@@ -388,6 +390,9 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
             // m_CombatTimer set at aura start and it will be freeze until aura removing
             if (m_CombatTimer <= update_diff)
             {
+                // of these units only a totem's guardian keeps a threat list: leave no one on
+                // it, or that unit's own combat timer would wait for the guardian to despawn
+                DeleteThreatList();
                 CombatStop();
             }
             else
