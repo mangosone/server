@@ -165,7 +165,9 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
     }
     else if (missInfo == SPELL_MISS_MISS || missInfo == SPELL_MISS_RESIST)
     {
-        if (real_caster && real_caster != unit)
+        // a friendly target is not attacked, as on a hit (DoSpellHitOnUnit): a delayed spell
+        // that missed can arrive after the duel it was cast in has ended
+        if (real_caster && real_caster != unit && !real_caster->IsFriendlyTo(unit))
         {
             // can cause back attack (if detected)
             if (!m_spellInfo->HasAttribute(SPELL_ATTR_EX3_NO_INITIAL_AGGRO) && !IsPositiveSpell(m_spellInfo->ID) &&
@@ -334,15 +336,24 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
  */
 void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask, bool isReflected)
 {
-    if (!unit || !effectMask)
+    if (!unit)
     {
         return;
     }
 
     Unit* realCaster = GetAffectiveCaster();
 
-    // Recheck immune (only for delayed spells)
     float speed = m_spellInfo->Speed == 0.0f && m_triggeredBySpellInfo ? m_triggeredBySpellInfo->Speed : m_spellInfo->Speed;
+
+    // A delayed spell can arrive with no effect left to handle: those handled on launch (the damage of
+    // Lightning Bolt or Shadow Bolt) are taken out of the mask. It must still pass the rechecks below,
+    // which can cancel the damage worked out on launch (a duel ended or immunity gained in flight).
+    if (!effectMask && speed <= 0.0f)
+    {
+        return;
+    }
+
+    // Recheck immune (only for delayed spells)
     if (speed && (
             unit->IsImmuneToDamage(GetSpellSchoolMask(m_spellInfo)) ||
             unit->IsImmuneToSpell(m_spellInfo, unit == realCaster)))
@@ -440,6 +451,12 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask, bool isReflected)
                 unit->GetHostileRefManager().threatAssist(realCaster, 0.0f, m_spellInfo);
             }
         }
+    }
+
+    // a delayed spell with every effect handled on launch has nothing more to do on hit
+    if (!effectMask)
+    {
+        return;
     }
 
     // Get Data Needed for Diminishing Returns, some effects may have multiple auras, so this must be done on spell hit, not aura add
