@@ -165,7 +165,9 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
     }
     else if (missInfo == SPELL_MISS_MISS || missInfo == SPELL_MISS_RESIST)
     {
-        if (real_caster && real_caster != unit)
+        // a friendly target is not attacked, as on a hit (DoSpellHitOnUnit): a delayed spell
+        // that missed can arrive after the duel it was cast in has ended
+        if (real_caster && real_caster != unit && !real_caster->IsFriendlyTo(unit))
         {
             // can cause back attack (if detected)
             if (!m_spellInfo->HasAttribute(SPELL_ATTR_EX3_NO_INITIAL_AGGRO) && !IsPositiveSpell(m_spellInfo->ID) &&
