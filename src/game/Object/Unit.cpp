@@ -3332,6 +3332,36 @@ Pet* Unit::_GetPet(ObjectGuid guid) const
 }
 
 /**
+ * @brief Unsummons the unit's mini pet, if it has one.
+ */
+void Unit::RemoveMiniPet()
+{
+    if (Pet* pet = GetMiniPet())
+    {
+        pet->Unsummon(PET_SAVE_AS_DELETED, this);
+    }
+    else
+    {
+        SetMiniPet(NULL);
+    }
+}
+
+/**
+ * @brief Gets the unit's mini pet, if any.
+ *
+ * @return The mini pet, or NULL if none exists.
+ */
+Pet* Unit::GetMiniPet() const
+{
+    if (m_miniPetGuid.IsEmpty())
+    {
+        return NULL;
+    }
+
+    return GetMap()->GetPet(m_miniPetGuid);
+}
+
+/**
  * @brief Gets the currently charmed unit, if any.
  *
  * @return The charmed unit, or NULL if none exists.
@@ -4288,6 +4318,7 @@ void Unit::SetDeathState(DeathState s)
     {
         RemoveAllAurasOnDeath();
         RemoveGuardians();
+        RemoveMiniPet();
         UnsummonAllTotems();
 
         // Land the server copy where the client has been drawing this unit BEFORE the stop
@@ -4680,6 +4711,7 @@ void Unit::RemoveFromWorld()
         Uncharm();
         RemoveNotOwnTrackedTargetAuras();
         RemoveGuardians();
+        RemoveMiniPet();
         RemoveAllGameObjects();
         RemoveAllDynObjects();
         CleanupDeletedAuras();
