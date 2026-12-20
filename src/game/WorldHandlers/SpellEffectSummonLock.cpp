@@ -884,7 +884,7 @@ void Spell::DoSummonCritter(SpellEffectIndex eff_idx, uint32 forceFaction)
         critter->SetDuration(duration);
     }
 
-    player->_SetMiniPet(critter);
+    player->SetMiniPet(critter);
 
     map->Add((Creature*)critter);
     critter->AIM_Initialize();
