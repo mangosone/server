@@ -39,9 +39,9 @@ enum DumpTableType
 {
     DTT_CHARACTER,    ///< Character data (guid, name) -> characters
 
-    DTT_CHAR_TABLE,   ///< Character table data (character_action, character_aura, character_homebind, character_queststatus, character_reputation, character_spell, character_spell_cooldown, character_ticket, character_tutorial)
+    DTT_CHAR_TABLE,   ///< Character table data (character_action, character_aura, character_homebind, character_queststatus, character_reputation, character_spell, character_spell_cooldown, character_tutorial)
                       ///< character_queststatus, character_reputation,
-                      ///< character_spell, character_spell_cooldown, character_ticket,
+                      ///< character_spell, character_spell_cooldown,
                       ///< character_tutorial
 
     DTT_CHAR_NAME_TABLE,// <- guid, name                    // character_declinedname
@@ -61,6 +61,8 @@ enum DumpTableType
 
     DTT_ITEM_LOOT,    ///< Item loot data (item guids) -> item_loot
 
+    DTT_TICKET,       ///< GM ticket data (own id, guid) -> character_ticket
+
     DTT_PET,          ///< Pet data (pet guids collection) -> character_pet
     DTT_PET_TABLE,    ///< Pet table data (pet guids) -> pet_aura, pet_spell, pet_spell_cooldown
     DTT_PET_DECL,     ///< <- pet guids                     // character_pet_declinedname
@@ -76,7 +78,8 @@ enum DumpReturn
     DUMP_TOO_MANY_CHARS,     ///< Too many characters
     DUMP_UNEXPECTED_END,     ///< Unexpected end of file
     DUMP_FILE_BROKEN,        ///< File broken
-    DUMP_DB_VERSION_MISMATCH ///< Database version mismatch
+    DUMP_DB_VERSION_MISMATCH, ///< Database version mismatch
+    DUMP_DB_ERROR             ///< The database rejected the data
 };
 
 /**
