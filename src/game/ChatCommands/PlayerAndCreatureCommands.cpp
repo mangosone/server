@@ -53,6 +53,13 @@ bool ChatHandler::HandleDeMorphCommand(char* /*args*/)
     Unit* target = getSelectedUnit();
     if (!target)
     {
+        if (!m_session)
+        {
+            SendSysMessage(LANG_NO_CHAR_SELECTED);
+            SetSentErrorMessage(true);
+            return false;
+        }
+
         target = m_session->GetPlayer();
     }
 
@@ -93,6 +100,13 @@ bool ChatHandler::HandleModifyMorphCommand(char* args)
     Unit* target = getSelectedUnit();
     if (!target)
     {
+        if (!m_session)
+        {
+            SendSysMessage(LANG_NO_CHAR_SELECTED);
+            SetSentErrorMessage(true);
+            return false;
+        }
+
         target = m_session->GetPlayer();
     }
 

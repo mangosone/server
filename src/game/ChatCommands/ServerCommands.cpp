@@ -265,11 +265,11 @@ bool ChatHandler::HandleServerIdleRestartCommand(char* args)
             return false;
         }
 
-        sWorld.ShutdownServ(time, SHUTDOWN_MASK_IDLE, exitCode);
+        sWorld.ShutdownServ(time, SHUTDOWN_MASK_RESTART | SHUTDOWN_MASK_IDLE, exitCode);
     }
     else
     {
-        sWorld.ShutdownServ(time, SHUTDOWN_MASK_IDLE, SHUTDOWN_EXIT_CODE);
+        sWorld.ShutdownServ(time, SHUTDOWN_MASK_RESTART | SHUTDOWN_MASK_IDLE, RESTART_EXIT_CODE);
     }
 
     return true;
@@ -321,7 +321,7 @@ bool ChatHandler::HandleServerIdleShutDownCommand(char* args)
     }
     else
     {
-        sWorld.ShutdownServ(time, SHUTDOWN_MASK_IDLE, RESTART_EXIT_CODE);
+        sWorld.ShutdownServ(time, SHUTDOWN_MASK_IDLE, SHUTDOWN_EXIT_CODE);
     }
 
     return true;

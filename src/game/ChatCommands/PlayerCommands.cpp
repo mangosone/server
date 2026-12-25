@@ -76,7 +76,18 @@ bool ChatHandler::HandleCharacterEraseCommand(char* args)
     if (target)
     {
         account_id = target->GetSession()->GetAccountId();
-        target->GetSession()->KickPlayer();
+
+        // the command still needs the player who typed it
+        if (m_session && m_session->GetPlayer() == target)
+        {
+            SendSysMessage("You cannot erase the character you are playing.");
+            SetSentErrorMessage(true);
+            return false;
+        }
+
+        // log the player out now and without saving: a save after the
+        // deletion would write the character back
+        sPlayerRegistry.Kick(target_guid);
     }
     else
     {
@@ -974,6 +985,12 @@ bool ChatHandler::HandleExploreCheatCommand(char* args)
         return false;
     }
 
+    // check online security
+    if (HasLowerSecurity(chr))
+    {
+        return false;
+    }
+
     if (flag != 0)
     {
         PSendSysMessage(LANG_YOU_SET_EXPLORE_ALL, GetNameLink(chr).c_str());
@@ -995,11 +1012,11 @@ bool ChatHandler::HandleExploreCheatCommand(char* args)
     {
         if (flag != 0)
         {
-            m_session->GetPlayer()->SetFlag(PLAYER_EXPLORED_ZONES_1 + i, 0xFFFFFFFF);
+            chr->SetFlag(PLAYER_EXPLORED_ZONES_1 + i, 0xFFFFFFFF);
         }
         else
         {
-            m_session->GetPlayer()->SetFlag(PLAYER_EXPLORED_ZONES_1 + i, 0);
+            chr->RemoveFlag(PLAYER_EXPLORED_ZONES_1 + i, 0xFFFFFFFF);
         }
     }
 
@@ -1523,8 +1540,15 @@ bool ChatHandler::HandleModifyHPCommand(char* args)
         return false;
     }
 
-    int32 hp = atoi(args);
-    int32 hpm = atoi(args);
+    // the maximum is optional and follows the value when it is not given
+    int32 hp;
+    int32 hpm;
+    if (!ExtractInt32(&args, hp) || !ExtractOptInt32(&args, hpm, hp))
+    {
+        SendSysMessage(LANG_BAD_VALUE);
+        SetSentErrorMessage(true);
+        return false;
+    }
 
     if (hp <= 0 || hpm <= 0 || hpm < hp)
     {
@@ -1572,8 +1596,15 @@ bool ChatHandler::HandleModifyManaCommand(char* args)
         return false;
     }
 
-    int32 mana = atoi(args);
-    int32 manam = atoi(args);
+    // the maximum is optional and follows the value when it is not given
+    int32 mana;
+    int32 manam;
+    if (!ExtractInt32(&args, mana) || !ExtractOptInt32(&args, manam, mana))
+    {
+        SendSysMessage(LANG_BAD_VALUE);
+        SetSentErrorMessage(true);
+        return false;
+    }
 
     if (mana <= 0 || manam <= 0 || manam < mana)
     {
@@ -1621,8 +1652,18 @@ bool ChatHandler::HandleModifyEnergyCommand(char* args)
         return false;
     }
 
-    int32 energy = atoi(args) * 10;
-    int32 energym = atoi(args) * 10;
+    // the maximum is optional and follows the value when it is not given
+    int32 energy;
+    int32 energym;
+    if (!ExtractInt32(&args, energy) || !ExtractOptInt32(&args, energym, energy))
+    {
+        SendSysMessage(LANG_BAD_VALUE);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    energy *= 10;
+    energym *= 10;
 
     if (energy <= 0 || energym <= 0 || energym < energy)
     {
@@ -1672,8 +1713,18 @@ bool ChatHandler::HandleModifyRageCommand(char* args)
         return false;
     }
 
-    int32 rage = atoi(args) * 10;
-    int32 ragem = atoi(args) * 10;
+    // the maximum is optional and follows the value when it is not given
+    int32 rage;
+    int32 ragem;
+    if (!ExtractInt32(&args, rage) || !ExtractOptInt32(&args, ragem, rage))
+    {
+        SendSysMessage(LANG_BAD_VALUE);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    rage *= 10;
+    ragem *= 10;
 
     if (rage <= 0 || ragem <= 0 || ragem < rage)
     {
@@ -1742,6 +1793,7 @@ bool ChatHandler::HandleModifyTalentCommand(char* args)
     }
 
     target->SetFreeTalentPoints(tp);
+    PSendSysMessage("Free talent points of %s set to %i.", GetNameLink(target).c_str(), tp);
     return true;
 }
 
@@ -2651,6 +2703,12 @@ bool ChatHandler::HandleModifyArenaCommand(char* args)
     {
         SendSysMessage(LANG_PLAYER_NOT_FOUND);
         SetSentErrorMessage(true);
+        return false;
+    }
+
+    // check online security
+    if (HasLowerSecurity(target))
+    {
         return false;
     }
 
