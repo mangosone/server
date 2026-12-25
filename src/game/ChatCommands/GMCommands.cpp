@@ -119,7 +119,7 @@ bool ChatHandler::HandlePInfoCommand(char* args)
 
         if (GetAccessLevel() >= security)
         {
-            if (security == SEC_ADMINISTRATOR)
+            if (GetAccessLevel() >= SEC_ADMINISTRATOR)
             {
                 email = fields[2].GetCppString();
             }
@@ -213,10 +213,10 @@ bool ChatHandler::HandleWaterwalkCommand(char* args)
         player->SetWaterWalk(false); // OFF
     }
 
-    PSendSysMessage(LANG_YOU_SET_WATERWALK, args, GetNameLink(player).c_str());
+    PSendSysMessage(LANG_YOU_SET_WATERWALK, value ? "on" : "off", GetNameLink(player).c_str());
     if (needReportToTarget(player))
     {
-        ChatHandler(player).PSendSysMessage(LANG_YOUR_WATERWALK_SET, args, GetNameLink().c_str());
+        ChatHandler(player).PSendSysMessage(LANG_YOUR_WATERWALK_SET, value ? "on" : "off", GetNameLink().c_str());
     }
     return true;
 }
@@ -340,7 +340,7 @@ bool ChatHandler::HandleGMFlyCommand(char* args)
     // GM fly wil be achieved with the swimming moveflag
     // Warning : Still buggy when Jump
     target->SetCanFly(value);
-    PSendSysMessage(LANG_COMMAND_FLYMODE_STATUS, GetNameLink(target).c_str(), args);
+    PSendSysMessage(LANG_COMMAND_FLYMODE_STATUS, GetNameLink(target).c_str(), value ? "on" : "off");
     return true;
 }
 
@@ -436,7 +436,16 @@ bool ChatHandler::HandleModifyStandStateCommand(char* args)
         return false;
     }
 
-    m_session->GetPlayer()->HandleEmoteState(anim_id);
+    // from the console the player chosen with .select player stands in for the GM
+    Player* player = m_session ? m_session->GetPlayer() : getSelectedPlayer();
+    if (!player)
+    {
+        SendSysMessage(LANG_NO_CHAR_SELECTED);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    player->HandleEmoteState(anim_id);
 
     return true;
 }
@@ -491,6 +500,7 @@ bool ChatHandler::HandleChangeWeatherCommand(char* args)
     {
         SendSysMessage(LANG_NO_WEATHER);
         SetSentErrorMessage(true);
+        return false;
     }
     player->GetMap()->SetWeather(zoneId, (WeatherType)type, grade, false);
 
@@ -549,7 +559,7 @@ bool ChatHandler::HandleFreezePlayerCommand(char* args)
 
 
     const char* targetName = targetPlayer->GetName();
-    Player * currentGM = m_session->GetPlayer();
+    Player * currentGM = m_session ? m_session->GetPlayer() : NULL;
 
     // Prevent freezing yourself !
     if (targetPlayer == currentGM)
@@ -561,14 +571,15 @@ bool ChatHandler::HandleFreezePlayerCommand(char* args)
     }
 
     // Check if target can be freezed
-    if (targetPlayer->GetSession()->GetSecurity() > m_session->GetSecurity())
+    if (targetPlayer->GetSession()->GetSecurity() > GetAccessLevel())
     {
         PSendSysMessage(LANG_COMMAND_FREEZE_PLAYER_CANNOT_FREEZE_HIGHER_SECLEVEL, targetName);
         SetSentErrorMessage(true);
         return false;
     }
 
-    freezePlayer(targetPlayer, currentGM);
+    // the console has no player to cast the aura
+    freezePlayer(targetPlayer, currentGM ? currentGM : targetPlayer);
 
     // Notif GM
     PSendSysMessage(LANG_COMMAND_FREEZE_PLAYER, targetName);
