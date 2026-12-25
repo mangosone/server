@@ -872,10 +872,10 @@ ChatCommand* ChatHandler::getCommandTable()
         { "quit",           SEC_CONSOLE,        true,  &ChatHandler::HandleQuitCommand,                "", NULL },
         { "mmap",           SEC_GAMEMASTER,     false, NULL,                                           "", mmapCommandTable },
 #ifdef ENABLE_PLAYERBOTS
-        { "bot",            SEC_PLAYER,         false, &ChatHandler::HandlePlayerbotCommand,           "", NULL },
-        { "rndbot",         SEC_GAMEMASTER,     true,  &ChatHandler::HandleRandomPlayerbotCommand,     "", NULL },
+        { "bot",            SEC_PLAYER,         false, &ChatHandler::HandlePlayerbotCommand,           "Syntax: .bot list\n.bot add/remove $name\nList your playerbots, or log them in or out. $name is a character of your account or a random bot of your guild, a comma separated list, or * for all members of your group.", NULL },
+        { "rndbot",         SEC_GAMEMASTER,     true,  &ChatHandler::HandleRandomPlayerbotCommand,     "Syntax: .rndbot stats/update/reset/init/refresh/teleport/revive\n.rndbot add/remove $name\nManage the random playerbots of the server. The results are written to the server console.", NULL },
         { "ahbot",          SEC_GAMEMASTER,     true,  &ChatHandler::HandleAhBotCommand,               "", NULL },
-        { "gtask",          SEC_GAMEMASTER,     true,  &ChatHandler::HandleGuildTaskCommand,           "", NULL },
+        { "gtask",          SEC_GAMEMASTER,     true,  &ChatHandler::HandleGuildTaskCommand,           "Syntax: .gtask stats $playername\n.gtask reset\nShow the guild tasks of a player, or reset the tasks of all players. The results are written to the server console.", NULL },
 #endif
 
         { NULL,             0,                  false, NULL,                                           "", NULL }
@@ -1355,16 +1355,7 @@ void ChatHandler::ExecuteCommand(const char* text)
             {
                 if (!command->Help.empty())
                 {
-                    std::string helpText = command->Help;
-
-                    // Attemp to localize help text if not in CLI mode
-                    if (m_session)
-                    {
-                        int loc_idx = m_session->GetSessionDbLocaleIndex();
-                        sCommandMgr.GetCommandHelpLocaleString(command->Id, loc_idx, &helpText);
-                    }
-
-                    SendSysMessage(helpText.c_str());
+                    SendSysMessage(GetCommandHelp(*command).c_str());
                 }
                 else
                 {
@@ -1395,7 +1386,7 @@ void ChatHandler::ExecuteCommand(const char* text)
             }
 #endif /* ENABLE_ELUNA */
             SendSysMessage(LANG_NO_SUBCMD);
-            ShowHelpForCommand(command->ChildCommands, text);
+            ShowHelpForCommand(command->ChildCommands, text, command->Name);
             SetSentErrorMessage(true);
             break;
         }
