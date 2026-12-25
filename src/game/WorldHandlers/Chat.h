@@ -37,6 +37,7 @@
 #include <list>
 #include <map>
 #include <string>
+#include <vector>
 
 struct AreaTrigger;
 struct AreaTriggerEntry;
@@ -191,8 +192,15 @@ class ChatHandler
         void ExecuteCommand(const char* text);
         void LogCommand(char const* fullcmd);
 
-        bool ShowHelpForCommand(ChatCommand* table, const char* cmd);
+        bool ShowHelpForCommand(ChatCommand* table, const char* cmd, char const* parentName = "");
         bool ShowHelpForSubCommands(ChatCommand* table, char const* cmd);
+        bool ShowHelpForSearch(std::string const& word);
+
+        typedef std::vector<std::pair<std::string, ChatCommand*> > CommandSearchResults;
+        void SearchCommands(ChatCommand* table, std::string const& parent, std::wstring const& word, CommandSearchResults& byName, CommandSearchResults& byText);
+        std::vector<ChatCommand*> GetSortedCommands(ChatCommand* table);
+        std::string GetCommandHelp(ChatCommand const& command);
+        void ShowCommandLine(std::string const& path, ChatCommand& command);
         ChatCommandSearchResult FindCommand(ChatCommand* table, char const*& text, ChatCommand*& command, ChatCommand** parentCommand = NULL, std::string* cmdNamePtr = NULL, bool allAvailable = false, bool exactlyName = false);
 
         void CheckIntegrity(ChatCommand* table, ChatCommand* parentCommand);
