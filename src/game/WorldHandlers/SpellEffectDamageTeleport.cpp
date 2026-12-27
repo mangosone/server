@@ -484,15 +484,50 @@ void Spell::EffectTriggerRitualOfSummoning(SpellEffectIndex eff_idx)
     m_caster->CastSpell(unitTarget, spellInfo, false);
 }
 
-void Spell::EffectForceCast(SpellEffectIndex /*eff_idx*/)
+/**
+ * @brief Makes the current unit target cast another spell on itself.
+ *
+ * SPELL_EFFECT_FORCE_CAST_WITH_VALUE also hands the effect's value to that spell.
+ *
+ * @param eff_idx The effect index providing the forced spell id.
+ */
+void Spell::EffectForceCast(SpellEffectIndex eff_idx)
 {
     if (!unitTarget)
     {
         return;
     }
 
-    DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "Spell ScriptStart spellid %u in EffectDummy", m_spellInfo->ID);
+    DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "Spell ScriptStart spellid %u in EffectForceCast", m_spellInfo->ID);
     m_caster->GetMap()->ScriptsStart(DBS_ON_SPELL, m_spellInfo->ID, m_caster, unitTarget);
+
+    uint32 triggered_spell_id = m_spellInfo->EffectTriggerSpell[eff_idx];
+    SpellEntry const* spellInfo = sSpellStore.LookupEntry(triggered_spell_id);
+
+    if (!spellInfo)
+    {
+        sLog.outError("EffectForceCast of spell %u: triggering unknown spell id %u", m_spellInfo->ID, triggered_spell_id);
+        return;
+    }
+
+    // The target is the caster, a taunt or a possession depends on that. Only summons and stacks
+    // stay with the original caster: its script waits for the summons, and an aura of another
+    // caster would replace the stack instead of adding to it.
+    ObjectGuid originalCaster;
+    if (IsSpellHaveEffect(spellInfo, SPELL_EFFECT_SUMMON) || spellInfo->CumulativeAura)
+    {
+        originalCaster = m_originalCasterGUID;
+    }
+
+    if (m_spellInfo->Effect[eff_idx] == SPELL_EFFECT_FORCE_CAST_WITH_VALUE)
+    {
+        int32 bp = damage;
+        unitTarget->CastCustomSpell(unitTarget, spellInfo, &bp, &bp, &bp, true, NULL, NULL, originalCaster, m_spellInfo);
+    }
+    else
+    {
+        unitTarget->CastSpell(unitTarget, spellInfo, true, NULL, NULL, originalCaster, m_spellInfo);
+    }
 }
 
 /**
