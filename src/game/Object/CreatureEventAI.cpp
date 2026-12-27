@@ -37,6 +37,7 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "InstanceData.h"
+#include "Map.h"
 #include "Chat.h"
 #include "Language.h"
 #include <list>
@@ -119,11 +120,29 @@ void CreatureEventAI::GetAIInformation(ChatHandler& reader)
     }
 }
 
-// For Non Dungeon map only allow non-difficulty flags or EFLAG_NORMAL mode
-inline static bool IsEventFlagsFitForNormalMap(uint8 eFlags)
+/**
+ * @brief Checks whether creatures on a map use an event, by its difficulty flags.
+ *
+ * An event without difficulty flags is used everywhere, in dungeons too. Maps
+ * outside of dungeons count as normal difficulty.
+ *
+ * @param map The map the creature is on.
+ * @param eFlags The event flags.
+ * @return true if the event belongs to the map's difficulty; otherwise false.
+ */
+inline static bool IsEventFlagsFitForMap(Map const* map, uint8 eFlags)
 {
-    return !(eFlags & (EFLAG_NORMAL | EFLAG_HEROIC)) ||
-           (eFlags & EFLAG_NORMAL);
+    if (!(eFlags & EFLAG_DIFFICULTY_ALL))
+    {
+        return true;
+    }
+
+    if (map->IsDungeon())
+    {
+        return eFlags & (1 << (map->GetSpawnMode() + 1));
+    }
+
+    return eFlags & EFLAG_NORMAL;
 }
 
 /**
@@ -155,14 +174,7 @@ CreatureEventAI::CreatureEventAI(Creature* c) : CreatureAI(c),
                 continue;
             }
 #endif
-            if (m_creature->GetMap()->IsDungeon())
-            {
-                if ((1 << (m_creature->GetMap()->GetSpawnMode() + 1)) & i->event_flags)
-                {
-                    ++events_count;
-                }
-            }
-            else if (IsEventFlagsFitForNormalMap(i->event_flags))
+            if (IsEventFlagsFitForMap(m_creature->GetMap(), i->event_flags))
             {
                 ++events_count;
             }
@@ -184,20 +196,7 @@ CreatureEventAI::CreatureEventAI(Creature* c) : CreatureAI(c),
                     continue;
                 }
 #endif
-                bool storeEvent = false;
-                if (m_creature->GetMap()->IsDungeon())
-                {
-                    if ((1 << (m_creature->GetMap()->GetSpawnMode() + 1)) & i->event_flags)
-                    {
-                        storeEvent = true;
-                    }
-                }
-                else if (IsEventFlagsFitForNormalMap(i->event_flags))
-                {
-                    storeEvent = true;
-                }
-
-                if (storeEvent)
+                if (IsEventFlagsFitForMap(m_creature->GetMap(), i->event_flags))
                 {
                     m_CreatureEventAIList.push_back(CreatureEventAIHolder(*i));
                     // Cache for fast use

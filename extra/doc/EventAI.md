@@ -950,8 +950,8 @@ Below is the list of current Event Flags that EventAI can handle. Event flags ar
 # | Decimal   Internal Name       | Description
 - | ------- | ------------------- | -----------
 0 | 1       | EFLAG_REPEATABLE    | Event repeats (Does not repeat if this flag is not set)
-1 | 2       | EFLAG_NORMAL        | Event occurs in Normal instance difficulty (will not occur in Normal if not set)
-2 | 4       | EFLAG_HEROIC        | Event occurs in Heroic instance difficulty (will not occur in Heroic if not set)
+1 | 2       | EFLAG_NORMAL        | Event occurs in Normal instance difficulty (will not occur in Normal if only EFLAG_HEROIC is set)
+2 | 4       | EFLAG_HEROIC        | Event occurs in Heroic instance difficulty (will not occur in Heroic if only EFLAG_NORMAL is set)
 3 | 8       |                     |
 4 | 16      |                     |
 5 | 32      | EFLAG_RANDOM_ACTION | At event occur execute one random action from event actions instead all actions.
@@ -959,6 +959,7 @@ Below is the list of current Event Flags that EventAI can handle. Event flags ar
 7 | 128     | EFLAG_DEBUG_ONLY    | Prevents events from occurring on Release builds. Useful for testing new features.
 
 NOTE: You can add the numbers in the decimal column to combine flags.
+ An event with neither EFLAG_NORMAL(2) nor EFLAG_HEROIC(4) occurs in every difficulty, in dungeons as well as outside of them.
 
 
 [^1]: Phase mask is a bit mask of phases which should not trigger this event. (ie. Phase mask of value 12 (binary 1100) results in triggering this event in phases 0, 1 and all others with exception for phases 2 and 3 (counting from 0).
